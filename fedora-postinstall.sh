@@ -229,11 +229,10 @@ if [[ $DO_CLI == yes ]]; then
   # Starship: prompt minimalista de una línea al estilo catppuccin_mocha de oh-my-posh,
   # con los colores del tema activo de Ghostty (Gruvbox por defecto).
   # Usa colores ANSI, así sigue al tema de Ghostty. Necesita una Nerd Font (bloque 13).
-  # Si ya tienes tu propio starship.toml no se toca (salvo el preset Pastel Powerline
-  # que instalaba una versión anterior del script, que se reemplaza).
+  # Si ya tienes tu propio starship.toml no se toca.
   if command -v starship &>/dev/null; then
     STARSHIP_CFG="$HOME/.config/starship.toml"
-    if [[ ! -f $STARSHIP_CFG || "$(<"$STARSHIP_CFG")" == "$(starship preset pastel-powerline)" ]]; then
+    if [[ ! -f $STARSHIP_CFG ]]; then
       mkdir -p "$HOME/.config"
       cat > "$STARSHIP_CFG" <<'EOF'
 "$schema" = "https://starship.rs/config-schema.json"
@@ -404,39 +403,6 @@ fi
 # ---------------------------------------------------------------------
 if [[ $DO_BROWSERS == yes ]]; then
   step "11. Navegador (Helium, predeterminado)"
-
-  # Limpieza de navegadores que instalaban versiones anteriores del script.
-  # Firefox se deja (viene de serie). Los datos de usuario (~/.config, ~/.var/app) se conservan.
-  for pkg in brave-browser vivaldi-stable google-chrome-stable; do
-    if rpm -q "$pkg" &>/dev/null; then
-      info "Quitando $pkg"
-      run sudo dnf -y remove "$pkg"
-    fi
-  done
-  for repo in brave-browser.repo vivaldi-fedora.repo vivaldi.repo; do
-    if [[ -f /etc/yum.repos.d/$repo ]]; then
-      run sudo rm -f "/etc/yum.repos.d/$repo"
-    fi
-  done
-  # Chrome: Helium ya cubre Chromium. Si el repo de Google existe (Workstation lo trae
-  # deshabilitado) se deja deshabilitado, no se borra.
-  if [[ -f /etc/yum.repos.d/google-chrome.repo ]]; then
-    run sudo dnf config-manager setopt google-chrome.enabled=0
-  fi
-  if flatpak list --system --app --columns=application 2>/dev/null | grep -qx com.google.Chrome; then
-    info "Quitando Chrome (Flatpak)"
-    run sudo flatpak uninstall -y --noninteractive --system com.google.Chrome
-  fi
-  if flatpak list --user --app --columns=application 2>/dev/null | grep -qx com.google.Chrome; then
-    run flatpak uninstall -y --noninteractive --user com.google.Chrome
-  fi
-  if flatpak list --system --app --columns=application 2>/dev/null | grep -qx app.zen_browser.zen; then
-    info "Quitando Zen Browser (Flatpak)"
-    run sudo flatpak uninstall -y --noninteractive --system app.zen_browser.zen
-  fi
-  if flatpak list --user --app --columns=application 2>/dev/null | grep -qx app.zen_browser.zen; then
-    run flatpak uninstall -y --noninteractive --user app.zen_browser.zen
-  fi
 
   # Helium (Chromium sin Google, de imput.net). COPR mantenido por el propio proyecto.
   if ! rpm -q helium-bin &>/dev/null; then
