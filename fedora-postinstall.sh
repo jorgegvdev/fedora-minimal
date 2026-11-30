@@ -17,7 +17,7 @@ DO_FIRMWARE="yes"    # Actualizaciones de firmware/BIOS vía fwupd (LVFS)
 DO_CLI="yes"         # Utilidades de terminal, ghostty y starship
 DO_DEV="yes"         # git, herramientas de compilación, nvm + Node LTS, gentle-ai, clave SSH y GitHub
 DO_GAMING="yes"      # Steam, GameMode y MangoHud (nativos)
-DO_BROWSERS="yes"    # Google Chrome (repo oficial) y Helium (COPR oficial imput/helium)
+DO_BROWSERS="yes"    # Helium (COPR oficial imput/helium) como navegador predeterminado
 DO_APPS="yes"        # LibreOffice (dnf) + IDEs y apps de usuario (Flatpak)
 DO_FONTS="yes"       # Fuentes (CaskaydiaCove Nerd Font, Outfit) y iconos Papirus
 DO_APPEARANCE="yes"  # Cursor Mocu + ajustes de GNOME (iconos, cursor, fuentes, extensiones)
@@ -379,7 +379,8 @@ if [[ $DO_DEV == yes ]]; then
 
   # Claude Code: instalador nativo (no depende de la versión de Node activa en nvm).
   if ! command -v claude &>/dev/null && [[ ! -x $HOME/.local/bin/claude ]]; then
-    curl -fsSL https://claude.ai/install.sh | bash || warn "No se pudo instalar Claude Code."
+    # Canal "stable"; el instalador del proveedor verifica el SHA-256 del binario contra su manifiesto.
+    curl -fsSL https://claude.ai/install.sh | bash -s stable || warn "No se pudo instalar Claude Code."
   fi
 
   # gentle-ai: capa de configuración para agentes de IA (Claude Code, OpenCode...).
@@ -402,11 +403,11 @@ fi
 
 # ---------------------------------------------------------------------
 if [[ $DO_BROWSERS == yes ]]; then
-  step "11. Navegadores (Google Chrome + Helium, predeterminado)"
+  step "11. Navegador (Helium, predeterminado)"
 
   # Limpieza de navegadores que instalaban versiones anteriores del script.
   # Firefox se deja (viene de serie). Los datos de usuario (~/.config, ~/.var/app) se conservan.
-  for pkg in brave-browser vivaldi-stable; do
+  for pkg in brave-browser vivaldi-stable google-chrome-stable; do
     if rpm -q "$pkg" &>/dev/null; then
       info "Quitando $pkg"
       run sudo dnf -y remove "$pkg"
@@ -417,31 +418,24 @@ if [[ $DO_BROWSERS == yes ]]; then
       run sudo rm -f "/etc/yum.repos.d/$repo"
     fi
   done
+  # Chrome: Helium ya cubre Chromium. Si el repo de Google existe (Workstation lo trae
+  # deshabilitado) se deja deshabilitado, no se borra.
+  if [[ -f /etc/yum.repos.d/google-chrome.repo ]]; then
+    run sudo dnf config-manager setopt google-chrome.enabled=0
+  fi
+  if flatpak list --system --app --columns=application 2>/dev/null | grep -qx com.google.Chrome; then
+    info "Quitando Chrome (Flatpak)"
+    run sudo flatpak uninstall -y --noninteractive --system com.google.Chrome
+  fi
+  if flatpak list --user --app --columns=application 2>/dev/null | grep -qx com.google.Chrome; then
+    run flatpak uninstall -y --noninteractive --user com.google.Chrome
+  fi
   if flatpak list --system --app --columns=application 2>/dev/null | grep -qx app.zen_browser.zen; then
     info "Quitando Zen Browser (Flatpak)"
     run sudo flatpak uninstall -y --noninteractive --system app.zen_browser.zen
   fi
   if flatpak list --user --app --columns=application 2>/dev/null | grep -qx app.zen_browser.zen; then
     run flatpak uninstall -y --noninteractive --user app.zen_browser.zen
-  fi
-
-  # Google Chrome (en Workstation el repo puede existir ya, deshabilitado)
-  if [[ ! -f /etc/yum.repos.d/google-chrome.repo ]]; then
-    printf '%s\n' '[google-chrome]' 'name=google-chrome' \
-      'baseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64' \
-      'enabled=1' 'gpgcheck=1' 'gpgkey=https://dl.google.com/linux/linux_signing_key.pub' \
-      | sudo tee /etc/yum.repos.d/google-chrome.repo >/dev/null
-  fi
-  run sudo dnf config-manager setopt google-chrome.enabled=1
-  # Importar la clave antes (el %post de Chrome puede fallar por el bloqueo del keyring)
-  run sudo rpm --import https://dl.google.com/linux/linux_signing_key.pub
-  $DNF google-chrome-stable
-  # Si Chrome ya está como RPM, quitar el Flatpak para que no salga duplicado en el menú.
-  # Sin --delete-data: los datos de ~/.var/app/com.google.Chrome se conservan.
-  if rpm -q google-chrome-stable &>/dev/null \
-     && flatpak list --app --columns=application 2>/dev/null | grep -qx com.google.Chrome; then
-    info "Chrome está como RPM y como Flatpak: quitando el Flatpak"
-    run flatpak uninstall -y --noninteractive com.google.Chrome
   fi
 
   # Helium (Chromium sin Google, de imput.net). COPR mantenido por el propio proyecto.
