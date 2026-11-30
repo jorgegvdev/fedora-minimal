@@ -200,7 +200,9 @@ if command -v ghostty &>/dev/null && [[ ! -f $TERMS_LIST ]]; then
 fi
 
 # Configs (dotfiles/): Ghostty, Starship y fastfetch. Si ya existen, no se tocan.
-fetch_dotfile ghostty.config "$HOME/.config/ghostty/config.ghostty"
+# Ghostty acepta `config` (antiguo) y `config.ghostty`: si ya hay uno, no se crea el otro.
+[[ -e $HOME/.config/ghostty/config ]] \
+  || fetch_dotfile ghostty.config "$HOME/.config/ghostty/config.ghostty"
 fetch_dotfile starship.toml  "$HOME/.config/starship.toml"
 fetch_dotfile fastfetch.jsonc "$HOME/.config/fastfetch/config.jsonc"
 # shellcheck disable=SC2016  # debe quedar literal en .bashrc
