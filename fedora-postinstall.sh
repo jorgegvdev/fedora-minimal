@@ -204,7 +204,7 @@ if [[ $DO_CLI == yes ]]; then
     echo "com.mitchellh.ghostty.desktop" > "$TERMS_LIST"
   fi
 
-  # Ghostty: Gruvbox (Light en modo claro, Dark en oscuro), 10 % de transparencia + CaskaydiaCove Nerd Font.
+  # Ghostty: Catppuccin (Latte en modo claro, Macchiato en oscuro), 10 % de transparencia + CaskaydiaCove Nerd Font.
   # Solo añade las claves que falten: lo que ya hayas configurado tú se respeta.
   GHOSTTY_DIR="$HOME/.config/ghostty"
   if [[ -f $GHOSTTY_DIR/config ]]; then
@@ -216,7 +216,7 @@ if [[ $DO_CLI == yes ]]; then
   ghostty_set() {
     grep -qE "^[[:space:]]*$1[[:space:]]*=" "$GHOSTTY_CFG" || echo "$1 = $2" >> "$GHOSTTY_CFG"
   }
-  ghostty_set theme "light:Gruvbox Light,dark:Gruvbox Dark"
+  ghostty_set theme "light:Catppuccin Latte,dark:Catppuccin Macchiato"
   ghostty_set background-opacity 0.9
   ghostty_set font-family "CaskaydiaCove Nerd Font"
   ghostty_set font-size 12
@@ -227,7 +227,7 @@ if [[ $DO_CLI == yes ]]; then
   ghostty_set window-height 32    # filas
 
   # Starship: prompt minimalista de una línea al estilo catppuccin_mocha de oh-my-posh,
-  # con los colores del tema activo de Ghostty (Gruvbox por defecto).
+  # con los colores del tema activo de Ghostty (Catppuccin por defecto).
   # Usa colores ANSI, así sigue al tema de Ghostty. Necesita una Nerd Font (bloque 13).
   # Si ya tienes tu propio starship.toml no se toca.
   if command -v starship &>/dev/null; then
@@ -239,7 +239,7 @@ if [[ $DO_CLI == yes ]]; then
 
 # Estilo minimalista inspirado en el tema catppuccin_mocha de oh-my-posh:
 # una línea, sin fondos. Usa los colores ANSI de la terminal, así sigue
-# automáticamente al tema de Ghostty (Gruvbox Light / Dark).
+# automáticamente al tema de Ghostty (Catppuccin Latte / Macchiato).
 format = "$os$username$hostname $directory$git_branch$git_state$git_status$python$cmd_duration$character"
 add_newline = true
 
