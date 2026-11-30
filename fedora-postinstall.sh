@@ -4,6 +4,7 @@
 #  Base (DNF, RPM Fusion, Flathub, códecs, snapshots, firmware) y bloques
 #  opcionales (CLI, desarrollo, juegos, navegadores, apps, apariencia).
 #  Apariencia: Papirus + cursor Mocu y fuentes Outfit/Caskaydia (vía gsettings).
+#  Lo interactivo (git, SSH, GitHub) va al final, para que el resto corra solo.
 #
 #  Ejecutar como usuario normal (NO con sudo):  bash fedora-postinstall.sh
 #  Pedirá tu contraseña de sudo una vez. Es seguro volver a ejecutarlo.
@@ -20,9 +21,11 @@ DO_BROWSERS="yes"    # Google Chrome (repo oficial) y Helium (COPR oficial imput
 DO_APPS="yes"        # LibreOffice (dnf) + IDEs y apps de usuario (Flatpak)
 DO_FONTS="yes"       # Fuentes (CaskaydiaCove Nerd Font, Outfit) y iconos Papirus
 DO_APPEARANCE="yes"  # Cursor Mocu + ajustes de GNOME (iconos, cursor, fuentes, extensiones)
+DO_DEBLOAT="yes"     # Quita apps de GNOME que casi nadie usa o que quedan duplicadas
 
 NVM_VERSION="v0.41.0"   # https://github.com/nvm-sh/nvm/releases
 NERD_FONTS_VERSION="v3.5.1"   # https://github.com/ryanoasis/nerd-fonts/releases
+GENTLE_AI_REF="v5.1.0"        # https://github.com/Gentleman-Programming/gentle-ai/releases (fija el script instalador)
 
 # Cursor Mocu: fijado a un commit exacto (git verifica el hash al descargar).
 MOCU_COMMIT="efdd71279b79bf1e2566c38becc5e7c4ab2d900c"            # sevmeyer/mocu-xcursor
@@ -57,6 +60,17 @@ run() {
 }
 info() { echo -e "\e[1;36m[i] $*\e[0m"; }
 DNF="run sudo dnf install -y --skip-unavailable"
+# Instala <paquete> de los repos oficiales; solo si no existe ahí habilita el COPR.
+# Uso: install_or_copr <comando> <paquete> <usuario/proyecto-copr>
+install_or_copr() {
+  command -v "$1" &>/dev/null && return 0
+  if [[ -z "$(dnf repoquery -q "$2" 2>/dev/null)" ]]; then
+    run sudo dnf copr enable -y "$3" || return 1
+  fi
+  $DNF "$2"
+  command -v "$1" &>/dev/null \
+    || warn "$2 no se instaló: puede que no haya build para Fedora $FEDORA_VER."
+}
 
 if [[ $EUID -eq 0 ]]; then
   echo "No lo ejecutes con sudo; ejecútalo como tu usuario."; exit 1
@@ -77,12 +91,15 @@ ROOT_FS="$(findmnt -no FSTYPE / 2>/dev/null || echo unknown)"
 GPU_IDS=""
 command -v lspci &>/dev/null || $DNF pciutils
 command -v lspci &>/dev/null && GPU_IDS="$(lspci -nn -d ::0300 2>/dev/null; lspci -nn -d ::0302 2>/dev/null; lspci -nn -d ::0380 2>/dev/null)"
-HAS_INTEL=no; HAS_AMD=no
+HAS_INTEL=no; HAS_AMD=no; HAS_NVIDIA=no
 grep -qi '\[8086:' <<<"$GPU_IDS" && HAS_INTEL=yes
 grep -qi '\[1002:' <<<"$GPU_IDS" && HAS_AMD=yes
+grep -qi '\[10de:' <<<"$GPU_IDS" && HAS_NVIDIA=yes
 
 step "Entorno detectado"
-echo "  Fedora: $FEDORA_VER | Raíz: $ROOT_FS | GPU: Intel=$HAS_INTEL AMD=$HAS_AMD"
+echo "  Fedora: $FEDORA_VER | Raíz: $ROOT_FS | GPU: Intel=$HAS_INTEL AMD=$HAS_AMD NVIDIA=$HAS_NVIDIA"
+[[ $HAS_NVIDIA == yes ]] \
+  && warn "GPU NVIDIA detectada: el script no instala el driver propietario. Ver docs/nvidia.md."
 
 # ---------------------------------------------------------------------
 step "1. Acelerar DNF (descargas en paralelo)"
@@ -120,7 +137,7 @@ fi
 # ---------------------------------------------------------------------
 step "5. Códecs multimedia + aceleración de video por hardware"
 run sudo dnf -y swap ffmpeg-free ffmpeg --allowerasing
-run sudo dnf -y update @multimedia --setopt=install_weak_deps=False --exclude=PackageKit-gstreamer-plugin
+run sudo dnf -y group install multimedia --setopt=install_weak_deps=False --exclude=PackageKit-gstreamer-plugin
 $DNF mozilla-openh264 gstreamer1-plugin-openh264 libva-utils
 # noopenh264 (stub de Fedora) choca con openh264 (Cisco): dejar solo el real
 if rpm -q noopenh264 openh264 &>/dev/null; then
@@ -170,19 +187,21 @@ fi
 # ---------------------------------------------------------------------
 if [[ $DO_CLI == yes ]]; then
   step "8. Utilidades CLI"
-  $DNF btop htop fastfetch ncdu ripgrep fd-find fzf bat eza zoxide \
-    jq curl wget unzip 7zip rsync tree
+  # Sin htop (btop lo cubre), tree (eza --tree) ni wget (curl basta).
+  $DNF btop fastfetch ncdu ripgrep fd-find fzf bat eza zoxide \
+    jq curl unzip 7zip rsync xdg-terminal-exec
   # ghostty y starship no están en los repos de Fedora: COPR
   # (--skip-unavailable oculta un paquete inexistente: se comprueba después)
-  if ! command -v ghostty &>/dev/null; then
-    run sudo dnf copr enable -y scottames/ghostty && $DNF ghostty
-    command -v ghostty &>/dev/null \
-      || warn "ghostty no se instaló: puede que el COPR no tenga build para Fedora $FEDORA_VER."
-  fi
-  if ! command -v starship &>/dev/null; then
-    run sudo dnf copr enable -y atim/starship && $DNF starship
-    command -v starship &>/dev/null \
-      || warn "starship no se instaló: puede que el COPR no tenga build para Fedora $FEDORA_VER."
+  # (se prefieren los repos oficiales; el COPR solo si el paquete no está ahí)
+  install_or_copr ghostty ghostty scottames/ghostty
+  install_or_copr starship starship atim/starship
+
+  # Ghostty como terminal predeterminada (Nautilus "Abrir en terminal", etc.).
+  # xdg-terminal-exec lee esta lista; si ya tienes la tuya, no se toca.
+  TERMS_LIST="$HOME/.config/xdg-terminals.list"
+  if command -v ghostty &>/dev/null && [[ ! -f $TERMS_LIST ]]; then
+    mkdir -p "${TERMS_LIST%/*}"
+    echo "com.mitchellh.ghostty.desktop" > "$TERMS_LIST"
   fi
 
   # Ghostty: Gruvbox (Light en modo claro, Dark en oscuro), 10 % de transparencia + CaskaydiaCove Nerd Font.
@@ -339,19 +358,6 @@ if [[ $DO_DEV == yes ]]; then
   $DNF git gh
   run sudo dnf group install -y development-tools
 
-  # Identidad de git: solo se pregunta si falta
-  if [[ -t 0 ]]; then
-    if [[ -z "$(git config --global user.name)" ]]; then
-      read -rp "Nombre para git: " GIT_NAME </dev/tty
-      [[ -n $GIT_NAME ]] && git config --global user.name "$GIT_NAME"
-    fi
-    if [[ -z "$(git config --global user.email)" ]]; then
-      read -rp "Email para git: " GIT_EMAIL </dev/tty
-      [[ -n $GIT_EMAIL ]] && git config --global user.email "$GIT_EMAIL"
-    fi
-  else
-    warn "Sin terminal interactiva: omito la identidad de git."
-  fi
   git config --global init.defaultBranch main
 
   # nvm + Node LTS (nvm.sh no es compatible con 'set -u')
@@ -366,8 +372,14 @@ if [[ $DO_DEV == yes ]]; then
     . "$NVM_DIR/nvm.sh"
     run nvm install --lts
     run nvm alias default 'lts/*'
-    run npm install -g pnpm @anthropic-ai/claude-code
+    run npm install -g pnpm
+    run pnpm setup   # crea PNPM_HOME y lo añade a ~/.bashrc (para `pnpm add -g`)
     set -u -o pipefail
+  fi
+
+  # Claude Code: instalador nativo (no depende de la versión de Node activa en nvm).
+  if ! command -v claude &>/dev/null && [[ ! -x $HOME/.local/bin/claude ]]; then
+    curl -fsSL https://claude.ai/install.sh | bash || warn "No se pudo instalar Claude Code."
   fi
 
   # gentle-ai: capa de configuración para agentes de IA (Claude Code, OpenCode...).
@@ -375,31 +387,9 @@ if [[ $DO_DEV == yes ]]; then
   # Solo instala el binario en ~/.local/bin (con checksum verificado). Configurar los
   # agentes es interactivo: ejecuta `gentle-ai` después del script.
   if ! command -v gentle-ai &>/dev/null && [[ ! -x $HOME/.local/bin/gentle-ai ]]; then
-    curl -fsSL https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/main/scripts/install.sh \
+    curl -fsSL "https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/${GENTLE_AI_REF}/scripts/install.sh" \
       | bash -s -- --method binary --dir "$HOME/.local/bin" \
       || warn "No se pudo instalar gentle-ai."
-  fi
-
-  # Clave SSH y alta en GitHub
-  SSH_KEY="$HOME/.ssh/id_ed25519"
-  if [[ ! -f $SSH_KEY ]]; then
-    if [[ -t 0 ]]; then
-      mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
-      SSH_COMMENT="$(git config --global user.email)"
-      [[ -n $SSH_COMMENT ]] || SSH_COMMENT="$USER@$HOSTNAME"
-      run ssh-keygen -t ed25519 -C "$SSH_COMMENT" -f "$SSH_KEY" </dev/tty
-    else
-      warn "Sin terminal interactiva: omito la clave SSH."
-    fi
-  fi
-  if [[ -f $SSH_KEY.pub && -t 0 ]]; then
-    gh auth status &>/dev/null \
-      || run gh auth login --hostname github.com --git-protocol ssh --web -s admin:public_key </dev/tty
-    if gh auth status &>/dev/null; then
-      if ! gh api user/keys --jq '.[].key' | grep -qF "$(awk '{print $2}' "$SSH_KEY.pub")"; then
-        run gh ssh-key add "$SSH_KEY.pub" --title "${HOSTNAME}-$(date +%F)"
-      fi
-    fi
   fi
 fi
 
@@ -475,14 +465,15 @@ fi
 # ---------------------------------------------------------------------
 if [[ $DO_APPS == yes ]]; then
   step "12. Apps de usuario"
-  $DNF libreoffice-writer libreoffice-calc libreoffice-impress
+  # LibreOffice + interfaz y corrector en español (Workstation ya trae LibreOffice en inglés)
+  $DNF libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-langpack-es hunspell-es
   run sudo flatpak install -y --noninteractive flathub \
     dev.zed.Zed com.vscodium.codium \
     com.jetbrains.PhpStorm com.jetbrains.DataGrip com.jetbrains.WebStorm \
     com.jetbrains.IntelliJ-IDEA-Ultimate \
     com.spotify.Client com.discordapp.Discord org.videolan.VLC \
     com.bitwarden.desktop md.obsidian.Obsidian com.usebruno.Bruno \
-    com.github.tchx84.Flatseal
+    com.github.tchx84.Flatseal com.mattjakeman.ExtensionManager
 fi
 
 # ---------------------------------------------------------------------
@@ -511,7 +502,7 @@ fi
 if [[ $DO_APPEARANCE == yes ]]; then
   step "14. Cursor Mocu, ajustes y extensiones de GNOME"
   # xcursorgen, rsvg-convert y xmlstarlet compilan Mocu.
-  $DNF git xcursorgen librsvg2-tools xmlstarlet
+  $DNF git xcursorgen librsvg2-tools xmlstarlet gnome-tweaks
 
   ICON_DIR="$HOME/.local/share/icons"
   mkdir -p "$ICON_DIR"
@@ -532,12 +523,19 @@ if [[ $DO_APPEARANCE == yes ]]; then
   fi
 
   # Ajustes de GNOME (solo con sesión gráfica; cambian solo estas claves)
-  if command -v gsettings &>/dev/null && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.desktop.interface; then
+  # Sin bus de sesión (p. ej. por SSH) gsettings "funciona" pero no aplica nada: se exige DBUS.
+  if command -v gsettings &>/dev/null && [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]] \
+     && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.desktop.interface; then
     run gsettings set org.gnome.desktop.interface icon-theme 'Papirus'
     [[ -d $ICON_DIR/Mocu-White-Right ]] \
       && run gsettings set org.gnome.desktop.interface cursor-theme 'Mocu-White-Right'
     run gsettings set org.gnome.desktop.interface font-name 'Outfit 12'
     run gsettings set org.gnome.desktop.interface monospace-font-name 'CaskaydiaCove Nerd Font 12'
+    # Comodidad básica (no toca el dock ni los favoritos)
+    run gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:minimize,maximize,close'
+    run gsettings set org.gnome.desktop.peripherals.touchpad tap-to-click true
+    run gsettings set org.gnome.desktop.interface show-battery-percentage true
+    run gsettings set org.gnome.desktop.interface clock-show-weekday true
 
     # Extensiones de GNOME desde extensions.gnome.org (versión para tu GNOME Shell).
     # Se activan en gsettings; aparecen al cerrar sesión y volver a entrar.
@@ -568,8 +566,69 @@ if [[ $DO_APPEARANCE == yes ]]; then
 fi
 
 # ---------------------------------------------------------------------
-step "15. Mantenimiento"
+if [[ $DO_DEBLOAT == yes ]]; then
+  step "15. Limpieza de apps duplicadas o poco usadas"
+  # Solo se quita lo que está duplicado por algo que instala este script, o que casi
+  # nadie abre. Nunca autoremove. GNOME Boxes queda fuera a propósito: arrastra ~150
+  # paquetes de qemu/libvirt y quizá lo uses.
+  REMOVE=(gnome-tour gnome-maps gnome-weather gnome-contacts gnome-connections)
+  # Showtime (reproductor de GNOME) queda duplicado si VLC está instalado
+  [[ $DO_APPS == yes ]] && REMOVE+=(showtime)
+  # Ptyxis (terminal de Fedora) queda duplicado si Ghostty está instalado
+  command -v ghostty &>/dev/null && REMOVE+=(ptyxis)
+  TO_REMOVE=()
+  for pkg in "${REMOVE[@]}"; do rpm -q "$pkg" &>/dev/null && TO_REMOVE+=("$pkg"); done
+  if (( ${#TO_REMOVE[@]} )); then
+    run sudo dnf -y remove "${TO_REMOVE[@]}"
+  else
+    info "Nada que limpiar."
+  fi
+fi
+
+# ---------------------------------------------------------------------
+step "16. Mantenimiento"
 run sudo systemctl enable --now fstrim.timer
+
+# ---------------------------------------------------------------------
+#  Cuenta (interactivo): va al final para que el resto corra sin atención
+if [[ $DO_DEV == yes ]]; then
+  step "17. Cuenta: identidad de git, clave SSH y GitHub"
+  # Identidad de git: solo se pregunta si falta
+  if [[ -t 0 ]]; then
+    if [[ -z "$(git config --global user.name)" ]]; then
+      read -rp "Nombre para git: " GIT_NAME </dev/tty
+      [[ -n $GIT_NAME ]] && git config --global user.name "$GIT_NAME"
+    fi
+    if [[ -z "$(git config --global user.email)" ]]; then
+      read -rp "Email para git: " GIT_EMAIL </dev/tty
+      [[ -n $GIT_EMAIL ]] && git config --global user.email "$GIT_EMAIL"
+    fi
+  else
+    warn "Sin terminal interactiva: omito la identidad de git."
+  fi
+
+  # Clave SSH y alta en GitHub
+  SSH_KEY="$HOME/.ssh/id_ed25519"
+  if [[ ! -f $SSH_KEY ]]; then
+    if [[ -t 0 ]]; then
+      mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+      SSH_COMMENT="$(git config --global user.email)"
+      [[ -n $SSH_COMMENT ]] || SSH_COMMENT="$USER@$HOSTNAME"
+      run ssh-keygen -t ed25519 -C "$SSH_COMMENT" -f "$SSH_KEY" </dev/tty
+    else
+      warn "Sin terminal interactiva: omito la clave SSH."
+    fi
+  fi
+  if [[ -f $SSH_KEY.pub && -t 0 ]]; then
+    gh auth status &>/dev/null \
+      || run gh auth login --hostname github.com --git-protocol ssh --web -s admin:public_key </dev/tty
+    if gh auth status &>/dev/null; then
+      if ! gh api user/keys --jq '.[].key' | grep -qF "$(awk '{print $2}' "$SSH_KEY.pub")"; then
+        run gh ssh-key add "$SSH_KEY.pub" --title "${HOSTNAME}-$(date +%F)"
+      fi
+    fi
+  fi
+fi
 
 sleep 1   # dar tiempo a que tee vacíe los buffers
 echo -e "\n\e[1;32m✔ Listo.\e[0m"
@@ -580,11 +639,15 @@ else
   echo "  Sin fallos registrados."
   rm -f "$ERRLOG"
 fi
-echo "Reinicia el equipo para aplicar todo:  sudo reboot"
-echo "(el reinicio también activa el grupo gamemode, starship y nvm en terminales nuevas)"
+echo "Pendientes manuales:"
+echo "  1. Reinicia el equipo:  sudo reboot  (activa el grupo gamemode y las extensiones de GNOME)"
+echo "  2. Inicia sesión en Steam, Spotify, Discord y Bitwarden"
 if [[ -x $HOME/.local/bin/gentle-ai ]] || command -v gentle-ai &>/dev/null; then
-  echo "Configura tus agentes de IA (interactivo):  gentle-ai"
+  echo "  3. Configura tus agentes de IA (interactivo):  gentle-ai"
 fi
 if [[ $HAS_INTEL == yes || $HAS_AMD == yes ]]; then
-  echo "Tras reiniciar, verifica aceleración de video con:  vainfo"
+  echo "  4. Tras reiniciar, verifica aceleración de video:  vainfo"
+fi
+if [[ $HAS_NVIDIA == yes ]]; then
+  echo "  5. Driver NVIDIA (no instalado por el script): docs/nvidia.md"
 fi
