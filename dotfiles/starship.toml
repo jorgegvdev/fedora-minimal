@@ -1,0 +1,63 @@
+"$schema" = "https://starship.rs/config-schema.json"
+
+# Estilo minimalista inspirado en el tema catppuccin_mocha de oh-my-posh:
+# una línea, sin fondos. Usa los colores ANSI de la terminal, así sigue
+# automáticamente al tema de Ghostty que elijas.
+format = "$os$username$hostname $directory$git_branch$git_state$git_status$python$cmd_duration$character"
+add_newline = true
+
+[os]
+disabled = false
+format = "[$symbol]($style) "
+style = "bold"
+
+[os.symbols]
+Fedora = "\uf30a"
+Linux = "\uf17c"
+
+[username]
+show_always = true
+format = "[$user]($style)"
+style_user = "blue"
+style_root = "bold red"
+
+[hostname]
+ssh_only = false
+format = "[@$hostname]($style)"
+style = "blue"
+
+[directory]
+format = "[$path]($style)[$read_only]($read_only_style) "
+style = "purple"
+read_only = " \uf023"
+truncation_length = 4
+truncate_to_repo = false
+
+[git_branch]
+format = "[$symbol$branch]($style) "
+symbol = "\ue725"
+style = "bold blue"
+
+[git_state]
+format = "[$state( $progress_current/$progress_total)]($style) "
+style = "yellow"
+
+[git_status]
+format = "([$all_status$ahead_behind]($style) )"
+style = "yellow"
+
+[python]
+format = "[\ue73c $virtualenv]($style) "
+style = "green"
+detect_extensions = []
+detect_files = []
+
+[cmd_duration]
+format = "[\uf252 $duration]($style) "
+style = "yellow"
+min_time = 2000
+
+[character]
+success_symbol = "[›](bold)"
+error_symbol = "[›](bold red)"
+vimcmd_symbol = "[‹](bold green)"
