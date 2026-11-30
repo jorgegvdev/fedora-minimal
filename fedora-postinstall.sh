@@ -47,7 +47,19 @@ run() {
   return $rc
 }
 info() { echo -e "\e[1;36m[i] $*\e[0m"; }
-DNF="run sudo dnf install -y --skip-unavailable"
+# dnf install que no se detiene por un paquete inexistente (--skip-unavailable), pero
+# lo deja anotado: sin esto, un paquete renombrado entre versiones pasaría en silencio.
+dnf_install() {
+  local tmp rc; tmp="$(mktemp)"
+  LC_ALL=C sudo dnf install -y --skip-unavailable "$@" 2>&1 | tee "$tmp"; rc=${PIPESTATUS[0]}
+  if (( rc != 0 )); then
+    echo -e "\e[1;31m[x] falló (código $rc): dnf install $*\e[0m"
+    echo "[$(date +%T)] [$CURRENT_STEP] código $rc: dnf install $*" >> "$ERRLOG"
+  fi
+  while read -r line; do warn "dnf: $line"; done < <(grep -h 'No match for argument' "$tmp")
+  rm -f "$tmp"; return $rc
+}
+DNF=dnf_install
 # Copia una config de dotfiles/ a su destino (junto al script, o desde GitHub).
 # Si el destino ya existe no se toca. Uso: fetch_dotfile <archivo> <destino>
 DOTFILES_URL="https://raw.githubusercontent.com/jorgegvdev/fedora-minimal/main/dotfiles"

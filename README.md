@@ -15,7 +15,7 @@ bash fedora-postinstall.sh
 
 - Ejecútalo como usuario normal, **no** con `sudo`. Pide tu contraseña una vez.
 - Corre solo, salvo un último paso interactivo (cuenta): pregunta nombre/email de git si faltan, crea la clave SSH (pide passphrase) y abre el login de GitHub en el navegador.
-- Crea una carpeta `logs/` junto al script con dos archivos por ejecución: `postinstall-<fecha>.log` (todo) y `errores-<fecha>.log` (solo comandos que fallaron y avisos, con el paso y el código de salida; si no hubo ninguno, no se deja).
+- Crea una carpeta `logs/` junto al script con dos archivos por ejecución: `postinstall-<fecha>.log` (todo) y `errores-<fecha>.log` (solo comandos que fallaron y avisos, incluidos los paquetes de dnf que no existen, con el paso y el código de salida; si no hubo ninguno, no se deja).
 - Al terminar, reinicia: `sudo reboot`.
 
 > Lee el script antes de ejecutarlo.
