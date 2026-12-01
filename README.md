@@ -19,7 +19,7 @@ bash fedora-postinstall.sh
 - Ejecútalo como usuario normal, **no** con `sudo`. Pide tu contraseña una vez.
 - Corre solo, salvo el paso final de cuenta (interactivo): nombre/email de git, clave SSH (pide passphrase) y login de GitHub en el navegador.
 - Al final clona este repo en `~/Proyectos/fedora-minimal`, para que tengas `extras/`.
-- Si bajas solo `fedora-postinstall.sh`, descarga `lib.sh` (las funciones compartidas) de GitHub por su cuenta.
+- Si bajas solo `fedora-postinstall.sh`, descarga `lib.sh` (las funciones compartidas) de GitHub por su cuenta. Para probar otra rama, descarga el script de esa rama y ejecútalo con `REPO_REF=<rama> bash fedora-postinstall.sh`.
 - Crea `logs/` con dos archivos por ejecución: `<script>-<fecha>.log` (todo) y `errores-<script>-<fecha>.log` (solo fallos y avisos, con el paso y el código de salida; si no hubo ninguno, no se deja).
 - Al terminar, reinicia: `sudo reboot`.
 

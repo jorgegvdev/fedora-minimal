@@ -15,6 +15,9 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_SLUG="jorgegvdev/fedora-minimal"
 REPO_DIR="$HOME/Proyectos/fedora-minimal"
+# Rama de la que se descargan lib.sh y los dotfiles, y que se clona al final.
+# Para probar otra rama:  REPO_REF=mi-rama bash fedora-postinstall.sh
+REPO_REF="${REPO_REF:-main}"
 
 # Cargar las funciones compartidas. Si bajaste solo este archivo con curl,
 # lib.sh no está al lado: se descarga de GitHub a un archivo temporal.
@@ -23,7 +26,7 @@ if [[ -f $SCRIPT_DIR/lib.sh ]]; then
   source "$SCRIPT_DIR/lib.sh"
 else
   LIB_TMP="$(mktemp)"
-  curl -fsSL "https://raw.githubusercontent.com/$REPO_SLUG/main/lib.sh" -o "$LIB_TMP" \
+  curl -fsSL "https://raw.githubusercontent.com/$REPO_SLUG/$REPO_REF/lib.sh" -o "$LIB_TMP" \
     || { echo "No pude descargar lib.sh"; exit 1; }
   # shellcheck disable=SC1090
   source "$LIB_TMP"
@@ -204,7 +207,7 @@ elif [[ -d $REPO_DIR ]]; then
   info "Ya existe $REPO_DIR; no lo toco."
 elif gh auth status &>/dev/null; then
   mkdir -p "${REPO_DIR%/*}"
-  run gh repo clone "$REPO_SLUG" "$REPO_DIR"
+  run gh repo clone "$REPO_SLUG" "$REPO_DIR" -- --branch "$REPO_REF"
 else
   warn "Sin login de GitHub: no pude clonar el repo. Clónalo a mano: gh repo clone $REPO_SLUG"
 fi

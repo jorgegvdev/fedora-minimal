@@ -55,7 +55,7 @@ DNF=dnf_install
 
 # Copia una config de dotfiles/ a su destino (junto al script, o desde GitHub).
 # Si el destino ya existe no se toca. Uso: fetch_dotfile <archivo> <destino>
-DOTFILES_URL="https://raw.githubusercontent.com/jorgegvdev/fedora-minimal/main/dotfiles"
+DOTFILES_URL="https://raw.githubusercontent.com/jorgegvdev/fedora-minimal/${REPO_REF:-main}/dotfiles"
 fetch_dotfile() {
   if [[ -e $2 ]]; then info "Ya existe $2; no lo cambio."; return 0; fi
   mkdir -p "${2%/*}"
