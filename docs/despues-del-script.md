@@ -14,17 +14,17 @@ gamemoderun mangohud %command%
 **Para evitar problemas:**
 - No pongas la biblioteca de Steam en una partición NTFS; Proton falla o corre mal.
 - Antes de comprar un juego online, revisa su anticheat en [ProtonDB](https://www.protondb.com).
-- Steam, GameMode y MangoHud van todos nativos. Mezclar versiones Flatpak y nativas puede romper el overlay y Proton.
+- Steam, GameMode y MangoHud (`extras/gaming.sh`) van todos nativos. Mezclar versiones Flatpak y nativas puede romper el overlay y Proton.
 
 ## Iconos y cursores
 
-El script ya aplica Papirus (iconos) y `Mocu-White-Right` (cursor) con `gsettings`. Para cambiarlos: **Retoques** → *Apariencia*.
+`extras/apariencia.sh` aplica Papirus (iconos) y `Mocu-White-Right` (cursor) con `gsettings`. Para cambiarlos: **Retoques** → *Apariencia*.
 
 Si el cursor se ve pequeño: `gsettings set org.gnome.desktop.interface cursor-size 32`.
 
 ## Extras opcionales
 
-**Docker Engine** (no lo instala el script; revisa https://docs.docker.com/engine/install/fedora/ por si cambió):
+**Docker Engine** (no lo instala ningún script; revisa https://docs.docker.com/engine/install/fedora/ por si cambió):
 ```bash
 sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
 sudo dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin

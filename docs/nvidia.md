@@ -1,6 +1,6 @@
 # NVIDIA (opcional)
 
-Solo si el equipo tiene GPU NVIDIA. El script **no** instala esto. Requiere RPM Fusion, que el script ya agrega.
+Solo si el equipo tiene GPU NVIDIA. Lo automatiza `extras/nvidia.sh` (con Secure Boot desactivado); esta guía explica qué hace y cubre Secure Boot. Requiere RPM Fusion, que el núcleo ya agrega.
 
 Fedora usa `akmod-nvidia`, que compila el módulo del kernel automáticamente en cada actualización de kernel.
 

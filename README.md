@@ -1,12 +1,15 @@
 # fedora-minimal
 
-Post-instalación para Fedora Workstation: base estable (DNF, RPM Fusion, Flathub, códecs, snapshots, firmware) más mis herramientas de uso diario. Sin interruptores: lo que no quieras, bórralo del script.
+Post-instalación para Fedora Workstation (GNOME), en dos capas:
 
-Sirve en cualquier equipo, porque detecta el hardware en vez de asumirlo.
+- **Núcleo** (`fedora-postinstall.sh`): lo mínimo para que el sistema sea plug and play (DNF, RPM Fusion, Flathub, códecs, aceleración de video, snapshots, firmware).
+- **Extras** (`extras/*.sh`): módulos independientes que instalas solo cuando los necesitas (terminal, desarrollo, juegos...).
+
+Detecta el hardware en vez de asumirlo, así que sirve en cualquier equipo. Está pensado para ejecutarse una vez por instalación; no migra ni limpia instalaciones anteriores.
 
 ## Uso
 
-En una instalación limpia de Fedora (no necesita `git`). Está pensado para ejecutarse una sola vez ahí; no migra ni limpia instalaciones anteriores:
+En una instalación limpia de Fedora (no necesita `git`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jorgegvdev/fedora-minimal/main/fedora-postinstall.sh -o fedora-postinstall.sh
@@ -14,48 +17,55 @@ bash fedora-postinstall.sh
 ```
 
 - Ejecútalo como usuario normal, **no** con `sudo`. Pide tu contraseña una vez.
-- Corre solo, salvo un último paso interactivo (cuenta): pregunta nombre/email de git si faltan, crea la clave SSH (pide passphrase) y abre el login de GitHub en el navegador.
-- Crea una carpeta `logs/` junto al script con dos archivos por ejecución: `postinstall-<fecha>.log` (todo) y `errores-<fecha>.log` (solo comandos que fallaron y avisos, incluidos los paquetes de dnf que no existen, con el paso y el código de salida; si no hubo ninguno, no se deja).
+- Corre solo, salvo el paso final de cuenta (interactivo): nombre/email de git, clave SSH (pide passphrase) y login de GitHub en el navegador.
+- Al final clona este repo en `~/Proyectos/fedora-minimal`, para que tengas `extras/`.
+- Si bajas solo `fedora-postinstall.sh`, descarga `lib.sh` (las funciones compartidas) de GitHub por su cuenta.
+- Crea `logs/` con dos archivos por ejecución: `<script>-<fecha>.log` (todo) y `errores-<script>-<fecha>.log` (solo fallos y avisos, con el paso y el código de salida; si no hubo ninguno, no se deja).
 - Al terminar, reinicia: `sudo reboot`.
 
 > Lee el script antes de ejecutarlo.
 
-## Qué hace
-
-Todo corre siempre, sin interruptores: el script es mío y se moldea editándolo.
+## Qué hace el núcleo
 
 1. Acelera DNF (descargas en paralelo) y actualiza el sistema.
-2. Agrega **RPM Fusion** (free + nonfree) y habilita el códec H.264 de Cisco.
-3. Habilita **Flathub** completo y desactiva el remoto `fedora` de Flatpak (una sola fuente).
-4. Instala **códecs multimedia** (`ffmpeg`, GStreamer) y **aceleración de video** según la GPU: Intel → `intel-media-driver`; AMD → drivers `freeworld` de Mesa. Avisa si hay una GPU NVIDIA (ver [docs/nvidia.md](docs/nvidia.md)).
+2. Agrega **RPM Fusion** (free + nonfree) y el códec H.264 de Cisco.
+3. Habilita **Flathub** completo y desactiva el remoto `fedora` de Flatpak.
+4. Instala **códecs multimedia** y **aceleración de video**: Intel → `intel-media-driver`; AMD → drivers `freeworld` de Mesa.
 5. Si `/` es **Btrfs**, configura **snapper** con límites conservadores.
 6. Actualiza el **firmware** vía fwupd/LVFS.
-7. **CLI**: btop, fastfetch, ncdu, ripgrep, fd, fzf, bat, eza, zoxide, jq, curl, unzip, 7zip, rsync; **ghostty** y **starship** (repos oficiales; COPR solo si no están ahí). Ghostty queda como terminal predeterminada y **sin tema** (lo eliges tú). Las configs de Ghostty, Starship y fastfetch salen de [`dotfiles/`](dotfiles/) y, si ya existen, no se sobrescriben.
-8. **Desarrollo**: git, gh, gcc/make, nvm + Node LTS, pnpm (con `pnpm setup`), Claude Code (instalador nativo, canal `stable`) y [gentle-ai](https://github.com/Gentleman-Programming/gentle-ai) (tag fijo, solo el binario).
-9. **Juegos**: Steam, GameMode y MangoHud nativos.
-10. **Navegador**: **Helium** (COPR oficial `imput/helium`) como predeterminado. Firefox se deja.
-11. **Apps** (Flatpak): Zed, VLC, Bitwarden, Flatseal y Extension Manager. Cualquier otra se instala a mano con `flatpak install flathub <id>`.
-12. **Fuentes e iconos**: CaskaydiaCove Nerd Font y Outfit en `~/.local/share/fonts`; `papirus-icon-theme`.
-13. **Cursor y GNOME**: compila el cursor **Mocu** blanco (commit fijado). Con sesión de GNOME aplica por `gsettings` iconos Papirus, cursor Mocu-White-Right, fuente Outfit 12 y monoespaciada CaskaydiaCove Nerd Font 12, botones de ventana con minimizar/maximizar, tap-to-click, batería en % y día de la semana en el reloj. Instala y activa las extensiones Vitals, RunCat, AppIndicator y Dashcraft (aparecen al reiniciar sesión). No toca el dock ni los favoritos.
-14. **Limpieza**: quita apps de GNOME duplicadas o poco usadas (Tour, Maps, Weather, Contacts, Connections, Showtime y Ptyxis). No quita GNOME Boxes ni ejecuta `autoremove`.
-15. Activa `fstrim.timer`.
-16. **Cuenta** (último paso, interactivo): identidad de git, clave SSH y login de GitHub.
+7. Herramientas mínimas: `git`, `gh`, `curl`, `btop`.
+8. Ajustes básicos de GNOME: botones de ventana, tap-to-click, batería en % y día en el reloj.
+9. Quita apps de GNOME poco usadas (Tour, Maps, Weather, Contacts, Connections). No ejecuta `autoremove`.
+10. Activa `fstrim.timer`.
+11. **Cuenta** (interactivo): identidad de git, clave SSH y GitHub. Luego clona este repo.
+
+## Extras
+
+Cada módulo es independiente: `bash extras/<módulo>.sh`.
+
+| Módulo | Qué instala |
+|---|---|
+| `terminal.sh` | Ghostty (predeterminada, sin tema), Starship, fastfetch, Nerd Font, eza/bat/ripgrep/fd/fzf/zoxide... y sus configs de [`dotfiles/`](dotfiles/).  Deja Ptyxis como terminal de respaldo |
+| `dev.sh` | gcc/make, nvm + Node LTS, pnpm, Claude Code, [gentle-ai](https://github.com/Gentleman-Programming/gentle-ai) |
+| `gaming.sh` | Steam, GameMode, MangoHud (nativos) |
+| `navegador.sh` | Helium como navegador predeterminado (Firefox se deja) |
+| `apps.sh` | Zed, VLC, Bitwarden, Flatseal, Extension Manager (Flatpak). Quita Showtime |
+| `apariencia.sh` | Papirus, cursor Mocu, fuente Outfit y extensiones Vitals, RunCat, AppIndicator, Dashcraft |
+| `nvidia.sh` | Driver NVIDIA (akmod). Exige Secure Boot desactivado; en laptops añade suspensión |
 
 ## Qué NO hace (a propósito)
 
-- En el escritorio solo toca iconos, cursor, fuentes y las 4 extensiones indicadas. No instala temas GTK ni de shell.
-- No instala contenedores (Docker/Podman) ni servidores de base de datos.
-- No instala el driver propietario de NVIDIA. Ver [docs/nvidia.md](docs/nvidia.md).
+- No instala temas GTK ni de shell, ni contenedores, ni bases de datos.
 - No ejecuta `dnf autoremove`, que puede borrar drivers marcados como dependencia.
 
 ## Después del script
 
-- [docs/despues-del-script.md](docs/despues-del-script.md) — configurar Steam, mantenimiento semanal y extras opcionales (Docker).
-- [docs/nvidia.md](docs/nvidia.md) — solo si el equipo tiene GPU NVIDIA.
+- [docs/despues-del-script.md](docs/despues-del-script.md) — Steam, mantenimiento semanal y extras opcionales (Docker).
+- [docs/nvidia.md](docs/nvidia.md) — detalles de NVIDIA y Secure Boot.
 
 ## Limitaciones
 
-- Solo Fedora con `dnf` (Workstation). **No** sirve en Fedora Atomic (Silverblue, Kinoite, Bazzite), que usa `rpm-ostree`.
+- Solo Fedora con `dnf` (Workstation). **No** sirve en Fedora Atomic (Silverblue, Kinoite, Bazzite).
 - Probado en Fedora 45 con GPU Intel. Las ramas de AMD y NVIDIA no se han ejecutado.
-- ghostty y starship dependen de repos COPR de terceros (Helium usa el COPR de su propio proyecto): pueden no tener build para tu versión de Fedora.
-- Los nombres de paquetes pueden cambiar entre versiones de Fedora. El script no se detiene por un fallo puntual; revisa el log.
+- ghostty y starship dependen de COPR de terceros (Helium, del de su propio proyecto): pueden no tener build para tu versión de Fedora.
+- Los nombres de paquetes pueden cambiar entre versiones. Los scripts no se detienen por un fallo puntual; revisa el log.
