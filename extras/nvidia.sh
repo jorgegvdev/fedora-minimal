@@ -21,8 +21,11 @@ if [[ $HAS_NVIDIA != yes ]]; then
 fi
 command -v mokutil &>/dev/null || $DNF mokutil
 # Con Secure Boot activo el kernel rechaza el módulo sin firmar.
-if mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then
-  warn "Secure Boot está ACTIVADO: no instalo el driver. Sigue 'Si usas Secure Boot' en docs/nvidia.md."
+# Solo se sigue si mokutil confirma "disabled": ante cualquier duda
+# (mokutil ausente, error, sistema sin UEFI) el script se detiene.
+SB_STATE="$(mokutil --sb-state 2>&1)"
+if ! grep -qi 'SecureBoot disabled' <<<"$SB_STATE"; then
+  warn "No puedo confirmar que Secure Boot esté desactivado (mokutil: ${SB_STATE:-sin respuesta}). No instalo el driver. Ver docs/nvidia.md."
   finish; exit 1
 fi
 # Laptop = hay batería. Solo ahí se instala el soporte de suspensión.
@@ -32,7 +35,9 @@ compgen -G "/sys/class/power_supply/BAT*" >/dev/null && IS_LAPTOP=yes
 step "Driver NVIDIA"
 # akmod-nvidia compila el módulo del kernel en cada actualización de kernel.
 # xorg-x11-drv-nvidia-cuda trae nvidia-smi y las librerías CUDA/NVENC.
-$DNF akmod-nvidia xorg-x11-drv-nvidia-cuda libva-nvidia-driver
+# Se recuerda si la instalación falló: sin akmod no hay nada que esperar.
+INSTALL_OK=yes
+$DNF akmod-nvidia xorg-x11-drv-nvidia-cuda libva-nvidia-driver || INSTALL_OK=no
 # "mark user" evita que `dnf autoremove` borre el driver.
 run sudo dnf mark user akmod-nvidia
 
@@ -44,6 +49,10 @@ if [[ $IS_LAPTOP == yes ]]; then
 fi
 
 step "Esperar la compilación del módulo"
+if [[ $INSTALL_OK == no ]]; then
+  warn "La instalación del driver falló: no espero ninguna compilación. Revisa el log y repite el script."
+  finish; exit 1
+fi
 # akmods compila en segundo plano (hasta ~5 min). Reiniciar antes = pantalla negra.
 for _ in $(seq 1 60); do
   [[ -n "$(modinfo -F version nvidia 2>/dev/null)" ]] && break
