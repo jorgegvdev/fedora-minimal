@@ -66,6 +66,6 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 ## Limitaciones
 
 - Solo Fedora con `dnf` (Workstation). **No** sirve en Fedora Atomic (Silverblue, Kinoite, Bazzite).
-- Probado en Fedora 45 con GPU Intel. Las ramas de AMD y NVIDIA no se han ejecutado.
+- Probado en una VM limpia de Fedora 45 con GPU Intel: núcleo y extras, salvo `nvidia.sh`. Las ramas de AMD y NVIDIA no se han ejecutado en hardware real.
 - ghostty y starship dependen de COPR de terceros (Helium, del de su propio proyecto): pueden no tener build para tu versión de Fedora.
 - Los nombres de paquetes pueden cambiar entre versiones. Los scripts no se detienen por un fallo puntual; revisa el log.
