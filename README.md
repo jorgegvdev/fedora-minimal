@@ -39,9 +39,8 @@ Cada módulo es independiente, pero si quieres instalarlos todos, este orden evi
 | 4 | `extras/terminal.sh` | Instala la fuente CaskaydiaCove que `apariencia.sh` fija como monoespaciada |
 | 5 | `extras/apariencia.sh` | Ejecútalo dentro de la sesión de GNOME (usa `gsettings`) |
 | 6 | `extras/apps.sh` | Flatpak: Zed, VLC, Bitwarden... |
-| 7 | `extras/navegador.sh` | Helium como navegador predeterminado |
-| 8 | `extras/dev.sh` | Al terminar abre una terminal nueva para cargar nvm/pnpm y ejecuta `gentle-ai` |
-| 9 | `extras/gaming.sh` y **reiniciar** | Steam y GameMode; el reinicio activa el grupo `gamemode` |
+| 7 | `extras/dev.sh` | Al terminar abre una terminal nueva para cargar nvm/pnpm y ejecuta `gentle-ai` |
+| 8 | `extras/gaming.sh` y **reiniciar** | Steam y GameMode; el reinicio activa el grupo `gamemode` |
 
 Cada uno se ejecuta con `bash extras/<módulo>.sh`, como usuario normal y sin `sudo`.
 
@@ -68,7 +67,6 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 | `terminal.sh` | oh-my-posh (prompt), Atuin (historial), fastfetch, Stow (para enlazar tus dotfiles) y fuente Nerd Font. La terminal es Ptyxis (la de Fedora) |
 | `dev.sh` | gcc/make, nvm + Node LTS, pnpm, Claude Code, [gentle-ai](https://github.com/Gentleman-Programming/gentle-ai) |
 | `gaming.sh` | Steam, GameMode, MangoHud (nativos) |
-| `navegador.sh` | Helium como navegador predeterminado (Firefox se deja) |
 | `apps.sh` | Zed, VLC, Bitwarden, Flatseal, Extension Manager (Flatpak). Quita Showtime |
 | `apariencia.sh` | Papirus, cursor Mocu y fuentes Outfit y CaskaydiaCove (se aplican con gsettings) |
 | `nvidia.sh` | Driver NVIDIA (akmod). Exige Secure Boot desactivado; en laptops añade suspensión |
@@ -87,6 +85,5 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 ## Limitaciones
 
 - Solo Fedora con `dnf` (Workstation). **No** sirve en Fedora Atomic (Silverblue, Kinoite, Bazzite).
-- Probado en una VM limpia de Fedora 45 con GPU Intel: núcleo y extras, salvo `nvidia.sh`. Tras los últimos cambios se volvieron a probar el núcleo, `terminal.sh` y `apariencia.sh`; `dev.sh`, `apps.sh`, `navegador.sh` y `gaming.sh` no cambiaron desde su prueba. Las ramas de AMD y NVIDIA no se han ejecutado en hardware real.
-- Helium se instala desde el COPR de su propio proyecto: puede no tener build para tu versión de Fedora.
+- Probado en una VM limpia de Fedora 45 con GPU Intel: núcleo y extras, salvo `nvidia.sh`. Tras los últimos cambios se volvieron a probar el núcleo, `terminal.sh` y `apariencia.sh`; `dev.sh`, `apps.sh` y `gaming.sh` no cambiaron desde su prueba. Las ramas de AMD y NVIDIA no se han ejecutado en hardware real.
 - Los nombres de paquetes pueden cambiar entre versiones. Los scripts no se detienen por un fallo puntual; revisa el log.
