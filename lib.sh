@@ -4,7 +4,7 @@
 #  No se ejecuta solo: los demás scripts lo cargan con `source`.
 #
 #  Antes de cargarlo, el script que lo usa debe definir SCRIPT_DIR
-#  (la carpeta raíz del repo). De ahí salen logs/ y dotfiles/.
+#  (la carpeta raíz del repo). De ahí sale logs/.
 # =====================================================================
 
 # ---------- Logs: carpeta logs/ en la raíz del repo, un par de archivos por ejecución ----------
@@ -52,19 +52,6 @@ dnf_install() {
   rm -f "$tmp"; return $rc
 }
 DNF=dnf_install
-
-# Copia una config de dotfiles/ a su destino (junto al script, o desde GitHub).
-# Si el destino ya existe no se toca. Uso: fetch_dotfile <archivo> <destino>
-DOTFILES_URL="https://raw.githubusercontent.com/jorgegvdev/fedora-minimal/${REPO_REF:-main}/dotfiles"
-fetch_dotfile() {
-  if [[ -e $2 ]]; then info "Ya existe $2; no lo cambio."; return 0; fi
-  mkdir -p "${2%/*}"
-  if [[ -f $SCRIPT_DIR/dotfiles/$1 ]]; then
-    run cp "$SCRIPT_DIR/dotfiles/$1" "$2"
-  else
-    curl -fsSL "$DOTFILES_URL/$1" -o "$2" || { warn "No se pudo descargar $1."; rm -f "$2"; }
-  fi
-}
 
 # Instala <paquete> de los repos oficiales; solo si no existe ahí habilita el COPR.
 # Uso: install_or_copr <comando> <paquete> <usuario/proyecto-copr>

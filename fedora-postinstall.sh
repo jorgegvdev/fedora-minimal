@@ -15,7 +15,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_SLUG="jorgegvdev/fedora-minimal"
 REPO_DIR="$HOME/Proyectos/fedora-minimal"
-# Rama de la que se descargan lib.sh y los dotfiles, y que se clona al final.
+# Rama de la que se descarga lib.sh.
 # Para probar otra rama:  REPO_REF=mi-rama bash fedora-postinstall.sh
 REPO_REF="${REPO_REF:-main}"
 
@@ -121,7 +121,7 @@ rc=$?
 
 # ---------------------------------------------------------------------
 step "8. Herramientas mínimas"
-# git y gh: para tu cuenta de GitHub y clonar el repo (paso 12).
+# git y gh: para tu cuenta de GitHub y para clonar el repo a mano (ver README).
 # curl: para descargar cosas. btop: monitor de recursos en la terminal.
 $DNF git gh curl btop
 git config --global init.defaultBranch main
@@ -197,21 +197,6 @@ if [[ -f $SSH_KEY.pub && -t 0 ]]; then
   fi
 fi
 
-# ---------------------------------------------------------------------
-step "13. Clonar el repo (para tener extras/)"
-# Si bajaste solo este script con curl, aquí consigues el repo completo.
-# Si ya lo ejecutas desde un clon (existe extras/), no hace falta.
-if [[ -d $SCRIPT_DIR/extras ]]; then
-  info "Ya estás en el repo: $SCRIPT_DIR"
-elif [[ -d $REPO_DIR ]]; then
-  info "Ya existe $REPO_DIR; no lo toco."
-elif gh auth status &>/dev/null; then
-  mkdir -p "${REPO_DIR%/*}"
-  run gh repo clone "$REPO_SLUG" "$REPO_DIR" -- --branch "$REPO_REF"
-else
-  warn "Sin login de GitHub: no pude clonar el repo. Clónalo a mano: gh repo clone $REPO_SLUG"
-fi
-
 sleep 1   # dar tiempo a que tee vacíe los buffers
 echo -e "\n\e[1;32m✔ Listo.\e[0m"
 echo "  Log completo: $LOG"
@@ -223,8 +208,9 @@ else
 fi
 echo "Siguientes pasos:"
 echo "  1. Reinicia el equipo:  sudo reboot"
-echo "  2. Instala lo que necesites desde el repo (cada módulo es independiente):"
-echo "       cd $REPO_DIR && ls extras/   →   bash extras/<módulo>.sh"
+echo "  2. Clona el repo para tener extras/ (git y gh ya quedaron listos):"
+echo "       gh repo clone $REPO_SLUG $REPO_DIR"
+echo "     y sigue el orden recomendado del README:  bash extras/<módulo>.sh"
 if [[ $HAS_INTEL == yes || $HAS_AMD == yes ]]; then
   echo "  3. Tras reiniciar, verifica aceleración de video:  vainfo"
 fi
