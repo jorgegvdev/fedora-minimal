@@ -5,7 +5,7 @@ Post-instalación para Fedora Workstation (GNOME), en dos capas:
 - **Núcleo** (`fedora-postinstall.sh`): lo mínimo para que el sistema sea plug and play (DNF, RPM Fusion, Flathub, códecs, aceleración de video, snapshots, firmware).
 - **Extras** (`extras/*.sh`): módulos independientes que instalas solo cuando los necesitas (terminal, desarrollo, juegos...).
 
-Solo **instala** cosas. La configuración personal (dotfiles) vive en un repo aparte.
+Solo **instala** cosas. La configuración personal (dotfiles) vive en un repo aparte: [`jorgegvdev/dotfiles-fedora-workstation`](https://github.com/jorgegvdev/dotfiles-fedora-workstation) (privado).
 
 Detecta el hardware en vez de asumirlo, así que sirve en cualquier equipo. Está pensado para ejecutarse una vez por instalación; no migra ni limpia instalaciones anteriores.
 
