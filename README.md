@@ -87,6 +87,6 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 ## Limitaciones
 
 - Solo Fedora con `dnf` (Workstation). **No** sirve en Fedora Atomic (Silverblue, Kinoite, Bazzite).
-- Probado en una VM limpia de Fedora 45 con GPU Intel: núcleo y extras, salvo `nvidia.sh`. Los últimos cambios (terminal, apariencia, sin clonado automático) aún no se han vuelto a probar. Las ramas de AMD y NVIDIA no se han ejecutado en hardware real.
+- Probado en una VM limpia de Fedora 45 con GPU Intel: núcleo y extras, salvo `nvidia.sh`. Tras los últimos cambios se volvieron a probar el núcleo, `terminal.sh` y `apariencia.sh`; `dev.sh`, `apps.sh`, `navegador.sh` y `gaming.sh` no cambiaron desde su prueba. Las ramas de AMD y NVIDIA no se han ejecutado en hardware real.
 - Helium se instala desde el COPR de su propio proyecto: puede no tener build para tu versión de Fedora.
 - Los nombres de paquetes pueden cambiar entre versiones. Los scripts no se detienen por un fallo puntual; revisa el log.
