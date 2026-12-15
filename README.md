@@ -65,7 +65,7 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 
 | Módulo | Qué instala |
 |---|---|
-| `terminal.sh` | oh-my-posh (prompt), Atuin (historial), fastfetch y fuente Nerd Font. La terminal es Ptyxis (la de Fedora) |
+| `terminal.sh` | oh-my-posh (prompt), Atuin (historial), fastfetch, Stow (para enlazar tus dotfiles) y fuente Nerd Font. La terminal es Ptyxis (la de Fedora) |
 | `dev.sh` | gcc/make, nvm + Node LTS, pnpm, Claude Code, [gentle-ai](https://github.com/Gentleman-Programming/gentle-ai) |
 | `gaming.sh` | Steam, GameMode, MangoHud (nativos) |
 | `navegador.sh` | Helium como navegador predeterminado (Firefox se deja) |
@@ -76,7 +76,7 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 ## Qué NO hace (a propósito)
 
 - No instala temas GTK ni de shell, ni contenedores, ni bases de datos.
-- No gestiona configuración (oh-my-posh, Atuin, fastfetch, `.bashrc`...): eso vive en el repo de dotfiles. Sin ella, oh-my-posh y Atuin quedan instalados pero sin activar en bash.
+- No gestiona configuración (oh-my-posh, Atuin, fastfetch, `.bashrc`...): eso vive en el repo de dotfiles. Sin ella, oh-my-posh y Atuin quedan instalados pero sin activar en bash. Stow queda listo para que enlaces tu repo de dotfiles con `stow <paquete>`.
 - No ejecuta `dnf autoremove`, que puede borrar drivers marcados como dependencia.
 
 ## Después del script
