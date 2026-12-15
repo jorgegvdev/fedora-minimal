@@ -53,18 +53,6 @@ dnf_install() {
 }
 DNF=dnf_install
 
-# Instala <paquete> de los repos oficiales; solo si no existe ahí habilita el COPR.
-# Uso: install_or_copr <comando> <paquete> <usuario/proyecto-copr>
-install_or_copr() {
-  command -v "$1" &>/dev/null && return 0
-  if [[ -z "$(dnf repoquery -q "$2" 2>/dev/null)" ]]; then
-    run sudo dnf copr enable -y "$3" || return 1
-  fi
-  $DNF "$2"
-  command -v "$1" &>/dev/null \
-    || warn "$2 no se instaló: puede que no haya build para Fedora $FEDORA_VER."
-}
-
 # ---------- Preparación común ----------
 if [[ $EUID -eq 0 ]]; then
   echo "No lo ejecutes con sudo; ejecútalo como tu usuario."; exit 1

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  extras/terminal.sh: prompt y fuente para la terminal.
-#  Starship (prompt), fastfetch (info del sistema) y fuente Nerd Font.
+#  extras/terminal.sh: prompt, historial y fuente para la terminal.
+#  oh-my-posh (prompt), Atuin (historial), fastfetch (info del sistema)
+#  y fuente Nerd Font. Todo sale de los repos oficiales de Fedora.
 #  La terminal es Ptyxis, la de Fedora: no se instala ni se cambia nada.
-#  Solo instala: las configs (starship.toml, fastfetch, .bashrc) viven en
-#  el repo de dotfiles.
+#  Solo instala: las configs (oh-my-posh, fastfetch, .bashrc) y la
+#  activación en bash viven en el repo de dotfiles.
 #
 #  Uso (como usuario normal):  bash extras/terminal.sh
 # =====================================================================
@@ -15,15 +16,13 @@ source "$SCRIPT_DIR/lib.sh"
 
 NERD_FONTS_VERSION="v3.5.1"   # https://github.com/ryanoasis/nerd-fonts/releases
 
-step "fastfetch"
-$DNF fastfetch
-
-step "Starship"
-# No está en los repos de Fedora: se prueba el repo oficial y, si no, el COPR.
-install_or_copr starship starship atim/starship
+step "oh-my-posh, Atuin y fastfetch"
+# oh-my-posh: prompt. Atuin: historial (Ctrl+R y flecha arriba) en SQLite.
+# fastfetch: info del sistema. Los tres están en los repos oficiales.
+$DNF oh-my-posh atuin fastfetch
 
 step "Fuente Nerd Font (CaskaydiaCove)"
-# Los iconos de Starship necesitan una fuente "Nerd Font". Ptyxis usa la fuente
+# Los iconos de oh-my-posh necesitan una fuente "Nerd Font". Ptyxis usa la fuente
 # monoespaciada del sistema: elígela en Retoques o con extras/apariencia.sh.
 FONT_DIR="$HOME/.local/share/fonts/NerdFonts/CascadiaCode"
 if [[ -z "$(ls -A "$FONT_DIR" 2>/dev/null)" ]]; then

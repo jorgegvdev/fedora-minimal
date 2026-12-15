@@ -65,7 +65,7 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 
 | Módulo | Qué instala |
 |---|---|
-| `terminal.sh` | Starship, fastfetch y fuente Nerd Font. La terminal es Ptyxis (la de Fedora) |
+| `terminal.sh` | oh-my-posh (prompt), Atuin (historial), fastfetch y fuente Nerd Font. La terminal es Ptyxis (la de Fedora) |
 | `dev.sh` | gcc/make, nvm + Node LTS, pnpm, Claude Code, [gentle-ai](https://github.com/Gentleman-Programming/gentle-ai) |
 | `gaming.sh` | Steam, GameMode, MangoHud (nativos) |
 | `navegador.sh` | Helium como navegador predeterminado (Firefox se deja) |
@@ -76,7 +76,7 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 ## Qué NO hace (a propósito)
 
 - No instala temas GTK ni de shell, ni contenedores, ni bases de datos.
-- No gestiona configuración (starship, fastfetch, `.bashrc`...): eso vive en el repo de dotfiles.
+- No gestiona configuración (oh-my-posh, Atuin, fastfetch, `.bashrc`...): eso vive en el repo de dotfiles. Sin ella, oh-my-posh y Atuin quedan instalados pero sin activar en bash.
 - No ejecuta `dnf autoremove`, que puede borrar drivers marcados como dependencia.
 
 ## Después del script
@@ -88,5 +88,5 @@ Cada módulo es independiente: `bash extras/<módulo>.sh`.
 
 - Solo Fedora con `dnf` (Workstation). **No** sirve en Fedora Atomic (Silverblue, Kinoite, Bazzite).
 - Probado en una VM limpia de Fedora 45 con GPU Intel: núcleo y extras, salvo `nvidia.sh`. Los últimos cambios (terminal, apariencia, sin clonado automático) aún no se han vuelto a probar. Las ramas de AMD y NVIDIA no se han ejecutado en hardware real.
-- starship depende de un COPR de terceros (y Helium, del de su propio proyecto): pueden no tener build para tu versión de Fedora.
+- Helium se instala desde el COPR de su propio proyecto: puede no tener build para tu versión de Fedora.
 - Los nombres de paquetes pueden cambiar entre versiones. Los scripts no se detienen por un fallo puntual; revisa el log.
