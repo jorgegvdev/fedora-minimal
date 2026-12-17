@@ -18,6 +18,11 @@ Hace que DNF baje varios paquetes a la vez.
 echo 'max_parallel_downloads=10' | sudo tee -a /etc/dnf/dnf.conf
 ```
 
+Hace que DNF pruebe los espejos (servidores) y use el más rápido.
+```bash
+echo 'fastestmirror=True' | sudo tee -a /etc/dnf/dnf.conf
+```
+
 ### 2. Actualizar el sistema
 
 Instala todas las actualizaciones pendientes.
